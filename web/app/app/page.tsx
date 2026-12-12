@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChefHat, ChevronRight, ClipboardList } from "lucide-react";
-import { Freshness } from "@/components/freshness";
+import { Freshness, StaleNotice } from "@/components/freshness";
 import { CostTiles } from "@/components/kitchen-view";
 import { DemoBanner } from "@/components/notice";
 import { SignalBadge } from "@/components/signal-badge";
@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requireUser } from "@/lib/auth/session";
 import { priceBasket } from "@/lib/basket";
 import { getBoard, getHealth, getKitchenForUser, getScorecard } from "@/lib/data";
-import { day, pct, perUnit, rs, TZ } from "@/lib/format";
+import { addDays, day, daysBetween, pct, perUnit, rs, todayColombo, TZ } from "@/lib/format";
 import { DEFAULT_VIEW, viewLabel, viewQuery } from "@/lib/markets";
 import { buildPlan } from "@/lib/planner";
 import { signalRank } from "@/lib/signals";
@@ -50,6 +50,8 @@ export default async function OverviewPage() {
   const priced = kitchen ? priceBasket(board.rows, kitchen.basket) : null;
   const plan = kitchen && hasRun ? buildPlan(board, kitchen.basket) : null;
   const first = user.name?.split(" ")[0];
+  // once the forecast's week has passed, say so instead of warning about "next week"
+  const expired = board.run != null && daysBetween(board.run.dataDate, todayColombo()) > board.run.horizonDays;
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
@@ -60,7 +62,9 @@ export default async function OverviewPage() {
             {first ? `, ${first}` : ""}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {hasRun
+            {hasRun && expired
+              ? `No new forecast since the ${day(board.run!.dataDate)} prices. The last one covered the week to ${day(addDays(board.run!.dataDate, board.run!.horizonDays))}.`
+              : hasRun
               ? spikeCount > 0
                 ? `${spikeCount} item${spikeCount === 1 ? "" : "s"} ${kitchen ? "in your basket " : ""}could jump 25% or more by ${day(watch[0].forecast?.targetDate)}.`
                 : `No spike warnings ${kitchen ? "for your basket " : ""}at ${label} this week.`
@@ -70,6 +74,7 @@ export default async function OverviewPage() {
         <Freshness health={health} run={board.run} />
       </section>
       {board.run?.demo && <DemoBanner />}
+      <StaleNotice health={health} run={board.run} className="mt-4" />
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid content-start gap-4">

@@ -1,6 +1,10 @@
 import { cn } from "@/lib/utils";
 import { day, daysBetween, stamp, todayColombo } from "@/lib/format";
 import type { Health, Run } from "@/lib/types";
+import { Notice } from "@/components/notice";
+
+/** Prices older than this many days are out of date (same rule as the Prices pill and the digest). */
+export const STALE_DAYS = 4;
 
 type Tone = "ok" | "warn" | "off";
 
@@ -38,7 +42,7 @@ export function Freshness({ health, run }: { health: Health[]; run: Run | null }
   const priceAge = cbsl?.lastDataDate ? daysBetween(cbsl.lastDataDate, today) : null;
   const priceTone: Tone = !cbsl?.lastDataDate
     ? "off"
-    : failedSinceSuccess(cbsl) || (priceAge ?? 0) > 4
+    : failedSinceSuccess(cbsl) || (priceAge ?? 0) > STALE_DAYS
       ? "warn"
       : "ok";
 
@@ -80,5 +84,36 @@ export function Freshness({ health, run }: { health: Health[]; run: Run | null }
         title={run && !run.demo ? `Model ${run.modelVersion}, prices up to ${day(run.dataDate)}` : undefined}
       />
     </div>
+  );
+}
+
+/**
+ * Says plainly when the newest CBSL report is old: since when, why (from the source's health record),
+ * and that the forecasts shown are history once their week has passed. Renders nothing while prices are fresh.
+ */
+export function StaleNotice({ health, run, className }: { health: Health[]; run: Run | null; className?: string }) {
+  if (run?.demo) return null;
+  const today = todayColombo();
+  const cbsl = health.find((h) => h.source === "cbsl_prices");
+  const last = cbsl?.lastDataDate ?? run?.dataDate ?? null;
+  if (!last || daysBetween(last, today) <= STALE_DAYS) return null;
+
+  const failing = failedSinceSuccess(cbsl);
+  const refused = failing && /^(401|403|429)\b/.test(cbsl?.lastError ?? "");
+  const expired = run ? daysBetween(run.dataDate, today) > run.horizonDays : false;
+
+  return (
+    <Notice tone="warn" className={className}>
+      <p className="font-medium">Prices are out of date. The newest Central Bank report Mila has is from {day(last)}.</p>
+      <p className="mt-1 text-muted-foreground">
+        {failing
+          ? `Every check since then has failed${refused ? ": the Central Bank's site is refusing Mila's requests" : ""} (latest try ${stamp(cbsl?.lastErrorAt)}). `
+          : "No newer report has been published since then. "}
+        {expired
+          ? "The forecasts here were for the week after that report, so read them as history, not advice. "
+          : "The forecasts here are from that report. "}
+        Mila makes no new forecasts until fresh prices arrive, and catches up by itself when they do.
+      </p>
+    </Notice>
   );
 }

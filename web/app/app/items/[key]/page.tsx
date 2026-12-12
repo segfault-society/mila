@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { MarketPicker } from "@/components/market-picker";
-import { Freshness } from "@/components/freshness";
+import { Freshness, StaleNotice } from "@/components/freshness";
 import { DemoBanner, Notice } from "@/components/notice";
 import { SignalBadge } from "@/components/signal-badge";
 import { FanChart, type FanForecast } from "@/components/fan-chart";
@@ -110,6 +110,7 @@ export default async function ItemPage(props: PageProps<"/app/items/[key]">) {
           <Freshness health={health} run={run} />
           {available.size > 0 && <MarketPicker current={view} basePath={`/app/items/${key}`} available={available} />}
           {run?.demo && <DemoBanner />}
+          <StaleNotice health={health} run={run} />
         </section>
 
         <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">

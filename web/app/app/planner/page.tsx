@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChefHat, PiggyBank } from "lucide-react";
-import { Freshness } from "@/components/freshness";
+import { Freshness, StaleNotice } from "@/components/freshness";
 import { changeTone } from "@/components/kitchen-view";
 import { DemoBanner, Notice } from "@/components/notice";
 import { SignalBadge } from "@/components/signal-badge";
@@ -92,6 +92,7 @@ export default async function PlannerPage() {
         </div>
         <Freshness health={health} run={board.run} />
         {board.run?.demo && <DemoBanner />}
+        <StaleNotice health={health} run={board.run} />
       </section>
 
       {!hasRun ? (

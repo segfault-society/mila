@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { MarketPicker } from "@/components/market-picker";
-import { Freshness } from "@/components/freshness";
+import { Freshness, StaleNotice } from "@/components/freshness";
 import { DemoBanner, Notice } from "@/components/notice";
 import { ItemCard, weekChange } from "@/components/item-card";
 import { SignalBadge } from "@/components/signal-badge";
@@ -81,6 +81,7 @@ export default async function PricesPage(props: PageProps<"/app/prices">) {
 
         <section className="mt-6 space-y-3">
           {run?.demo && <DemoBanner />}
+          <StaleNotice health={health} run={run} />
           {!hasRun && (
             <Notice>
               <span className="font-medium">Forecasts not yet available. Latest prices shown.</span>{" "}

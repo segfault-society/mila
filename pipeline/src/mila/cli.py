@@ -126,7 +126,18 @@ def digest(send_now: bool = typer.Option(False, "--send", help="record/send inst
     from mila.emailer import email_enabled, send_email
     from mila.sms import send
 
+    STALE_DAYS = 4
     with connect() as conn:
+        # Never resend an old forecast as "next week": if the newest run is stale (the source has been
+        # down or silent), skip the digest until fresh prices arrive. Same 4-day rule as the web app.
+        latest = conn.execute("select data_date from forecast_runs order by id desc limit 1").fetchone()
+        if latest is None:
+            typer.echo("skip: no forecast run yet")
+            return
+        age = (date.today() - latest[0]).days
+        if age > STALE_DAYS:
+            typer.echo(f"skip: newest forecast uses prices from {latest[0]} ({age} days old); no digest until fresh prices")
+            return
         subs = conn.execute("select id, phone_e164, email from subscribers where active order by id").fetchall()
         for sid, phone, email in subs:
             run_id, body = build_digest(conn, sid, date.today())
